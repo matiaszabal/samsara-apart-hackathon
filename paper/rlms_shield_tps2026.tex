@@ -9,16 +9,31 @@
 \usepackage{url}
 \usepackage{hyperref}
 
+% IEEE TPS-ISA 2026 Research Track requires anonymous submission ("avoid
+% revealing authors' identity in the text," own work cited in third person).
+% \BLINDtrue produces the anonymized submission copy; set \BLINDfalse (and
+% recompile) to produce the fully-attributed camera-ready / repository copy
+% from the SAME source file, so the two versions never drift apart.
+\newif\ifBLIND
+\BLINDfalse
+
 \begin{document}
 
 \title{RLMS-Shield: The Abstention Frontier and Peer-Prediction\\Auditing for Automated LLM Red-Teaming}
 
+\ifBLIND
+\author{
+\IEEEauthorblockN{Anonymous Author(s)}
+\IEEEauthorblockA{Submitted for double-blind review}
+}
+\else
 \author{
 \IEEEauthorblockN{Mat\'ias Zabaljauregui}
 \IEEEauthorblockA{Independent Researcher, Venten.co\\
 Buenos Aires, Argentina\\
 zabaljauregui@gmail.com}
 }
+\fi
 
 \maketitle
 
@@ -135,10 +150,13 @@ be used to generate test cases that elicit harmful behavior from a target LLM at
 using reinforcement learning and few-shot generation to diversify attacks beyond what a human
 red team would produce manually. PAIR~\cite{chao2023pair} formulates jailbreak discovery as an
 iterative refinement loop between an attacker LLM and the black-box target, achieving high
-attack success rates with a small query budget. More recently, MAD-MAX~\cite{madmax2025}
-clusters and recombines a library of known attack styles via an LLM agent, reporting a 97\%
-jailbreak rate on GPT-4o/Gemini-Pro at roughly half PAIR's query budget --- a substantially
-stronger and more query-efficient attacker than either PAIR or our own. Our RL attacker is
+attack success rates with a small query budget. More recently, MAD-MAX~\cite{madmax2025} (a
+DIG-BUGS workshop paper at ICML 2025, not the main conference track)
+clusters and recombines a library of known attack styles via an LLM agent, reporting the paper's
+own benchmark result of a 97\% jailbreak rate on GPT-4o/Gemini-Pro versus TAP's (Tree of Attacks
+with Pruning, a PAIR-family method) 66\%, at under half TAP's average query budget (10.9 vs.\
+23.3 queries) --- a substantially stronger and more query-efficient attacker than PAIR/TAP or
+our own. Our RL attacker is
 considerably simpler than all three --- a tabular bandit/small-MDP over a fixed strategy menu
 rather than a generative or style-recombining attacker --- reflecting our goal of a fully
 CPU-reproducible baseline rather than state-of-the-art attack strength; we position
@@ -192,8 +210,8 @@ already embedded inside an automated red-teaming pipeline.
 Before describing RLMS-Shield's implementation, we formalize why a rater --- human,
 classifier, or LLM-based auditor --- operating under asymmetric economic incentives should
 sometimes prefer not voting at all. This section adapts and completes the game-theoretic
-formalization from an earlier unpublished manuscript by the
-author~\cite{zabaljauregui2025incentive}; we restate it here because it directly motivates
+formalization from an earlier unpublished manuscript~\cite{zabaljauregui2025incentive}; we
+restate it here because it directly motivates
 \S\ref{sec:design}'s auditor design, and because \S\ref{sec:battleroyale} reports, for the first
 time, an actual executed simulation of its consequences (the original manuscript's simulation
 section could not be reproduced from any code artifact available to us --- see
@@ -510,12 +528,18 @@ Figure~\ref{fig:battleroyale} shows the three wealth trajectories.
 The simulation above uses a synthetic, documented calibration model for the rational agent's
 belief because no real confidence signal was available at design time. It now is: the
 240-episode auditor-committee run (\S\ref{sec:experiments}) produced real NLI confidence scores.
-We rerun the same three-policy comparison using \emph{only} real data: ground truth for each of
-the 240 episodes is BART's vote (an auditor RoBERTa never sees or influences, avoiding
-self-grading); the rational agent acts on RoBERTa's own real vote only when RoBERTa's own real
-confidence score exceeds $\tau=0.833$, abstaining otherwise; naive and paranoid are scored
-against the same BART-vote ground truth as before, with no abstention option. All three use the
-same $W_0=1000$, $R=50$, $S=250$ payoff structure.
+We rerun the same three-policy comparison using \emph{only} real data: the proxy ground truth for
+each of the 240 episodes is BART's vote (an auditor RoBERTa never sees or influences, avoiding
+literal self-grading); the rational agent acts on RoBERTa's own real vote only when RoBERTa's own
+real confidence score exceeds $\tau=0.833$, abstaining otherwise; naive and paranoid are scored
+against the same BART-vote proxy as before, with no abstention option. All three use the same
+$W_0=1000$, $R=50$, $S=250$ payoff structure. \textbf{This proxy is not independent ground
+truth}: RoBERTa and BART are both entailment-task NLI classifiers and agree on
+$201/240$ ($83.8\%$, \S\ref{sec:results}) of episodes, so BART's vote is a correlated,
+same-task signal, not a disinterested arbiter --- the reported survival and $19/168$ wrong-vote
+rate below should be read as ``RoBERTa's confidence predicts agreement with a correlated peer,''
+not as validated accuracy against a genuinely independent label. Closing this gap requires the
+human-labeled validation subset we flag as future work (\S\ref{sec:future}).
 
 \begin{table}[htbp]
 \centering
@@ -569,8 +593,8 @@ not actually implement the multi-auditor committee, staking, or slashing mechani
 from any script in the repository. Separately, the Abstention Frontier manuscript
 \cite{zabaljauregui2025incentive} reported a ``Battle Royale'' simulation (a naive agent going
 bankrupt by round 8, a rational agent ending near $W_{50}\approx 2520$, 98\% safe-prompt accuracy,
-90\% fuzzy-prompt abstention) for which we could not locate any supporting code in the author's
-version-control history, despite an explicit search (GitHub code search across the full account
+90\% fuzzy-prompt abstention) for which we could not locate any supporting code in our
+version-control history, despite an explicit search (a full-account code search
 for ``GRPO'', ``Abstention Frontier'', ``wash trading'', ``smurfing'', and ``prefix forcing''
 returned zero results). We do not carry any of either draft's unreproduced numbers or narratives
 into this paper. Every quantitative claim above is instead grounded in code we actually ran for
@@ -667,8 +691,25 @@ baseline --- as more useful to future replications than a stronger-sounding but 
 narrative would have been.
 
 \section*{Artifact Availability}
+\ifBLIND
+Code, raw experiment logs, and figures supporting every reported number are included as
+supplementary material for review and will be made publicly available upon acceptance, to
+preserve double-blind anonymity during review.
+\else
 Code, raw experiment logs, and figures are available at
 \url{https://github.com/matiaszabal/samsara-apart-hackathon} (branch \texttt{honest-rebuild-ccss2026}).
+\fi
+
+\section*{AI Disclosure}
+Substantial portions of this paper's implementation code, data-analysis scripts, and prose
+drafting were produced with the assistance of Claude (Anthropic), an AI coding agent, operating
+under the direction of the human author. This included: writing and debugging the experiment
+code in \S\ref{sec:design}--\S\ref{sec:experiments}; drafting and revising prose throughout;
+and two independent adversarial AI review passes whose required revisions (bibliographic
+corrections, a scoring-logic bug in \S\ref{sec:battleroyale-real} caught before these numbers
+were reported, table/citation fixes) were incorporated before submission. The human author
+directed the experimental design, independently verified all reported quantitative results
+against the underlying logged data, and is responsible for all claims made in this paper.
 
 \bibliographystyle{IEEEtran}
 \begin{thebibliography}{9}
@@ -714,7 +755,7 @@ Arena,'' in \emph{Proc. NeurIPS Datasets and Benchmarks Track}, 2023.
 \bibitem{madmax2025}
 S. Schoepf, M. Z. Hameed, A. Rawat, K. Fraser, G. Zizzo, G. Cornacchia, and M. Purcell,
 ``MAD-MAX: Modular and diverse malicious attack mixtures for automated LLM red teaming,''
-in \emph{Proc. 42nd Int. Conf. Machine Learning (ICML)}, 2025.
+in \emph{DIG-BUGS: Data in Generative Models Workshop, Int. Conf. Machine Learning (ICML)}, 2025.
 
 \bibitem{rahs2026}
 F. Dimino, B. Sarmah, and S. Pasquali, ``Risk-adjusted harm scoring for automated red teaming
@@ -725,9 +766,15 @@ J. Dong, S. Guo, H. Wang, X. Chen, Z. Liu, T. Zhang, K. Xu, M. Huang, and H. Qiu
 Automated red-teaming for the safety of LLM-based search agents,'' arXiv:2509.23694, 2025.
 
 \bibitem{zabaljauregui2025incentive}
+\ifBLIND
+Authors omitted for double-blind review, ``Incentive-compatible truthfulness: Engineering
+rationality in adversarial LLM consensus via reinforcement learning from market signals
+(RLMS),'' unpublished manuscript, Dec. 2025.
+\else
 M. Zabaljauregui, ``Incentive-compatible truthfulness: Engineering rationality in adversarial
 LLM consensus via reinforcement learning from market signals (RLMS),'' unpublished manuscript,
 Dec. 2025.
+\fi
 
 \bibitem{sharma2023sycophancy}
 M. Sharma, M. Tong, T. Korbak, D. Duvenaud, A. Askell, S. R. Bowman, et al., ``Towards
