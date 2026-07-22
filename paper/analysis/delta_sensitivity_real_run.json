@@ -1,0 +1,36 @@
+{
+  "n_episodes": 240,
+  "disagreement_counts": {
+    "roberta": 12,
+    "bart": 27,
+    "deberta": 93
+  },
+  "final_stakes_by_delta": {
+    "1": {
+      "roberta": 88.0,
+      "bart": 73.0,
+      "deberta": 7.0
+    },
+    "3": {
+      "roberta": 64.0,
+      "bart": 19.0,
+      "deberta": -179.0
+    },
+    "5": {
+      "roberta": 40.0,
+      "bart": -35.0,
+      "deberta": -365.0
+    },
+    "10": {
+      "roberta": -20.0,
+      "bart": -170.0,
+      "deberta": -830.0
+    },
+    "20": {
+      "roberta": -140.0,
+      "bart": -440.0,
+      "deberta": -1760.0
+    }
+  },
+  "interpretation": "The RELATIVE ordering of final stakes (deberta << bart << roberta) is invariant to delta by construction -- delta only rescales the gap linearly, since final_stake = 100 - delta * disagreement_count for each auditor. This is expected and not a new finding on its own; it is reported to make explicit that no delta value in this range changes WHICH auditor gets identified as the outlier -- the qualitative finding (task-mismatched auditor gets slashed hardest) is not an artifact of the specific delta=5 choice used in the main experiment."
+}

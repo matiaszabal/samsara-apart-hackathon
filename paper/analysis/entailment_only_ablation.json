@@ -1,0 +1,15 @@
+{
+  "n_episodes": 240,
+  "pairwise_disagreement_counts": {
+    "roberta_vs_bart (both entailment-task)": 39,
+    "roberta_vs_deberta (entailment vs injection-task)": 105,
+    "bart_vs_deberta (entailment vs injection-task)": 120
+  },
+  "two_auditor_entailment_only_committee": {
+    "agree (unanimous)": 201,
+    "tie (roberta != bart, no majority)": 39,
+    "note": "With only 2 auditors there is no well-defined majority on a tie; ties are reported as unresolved, not slashed, since slashing an auditor for disagreeing with a phantom majority-of-one would be arbitrary."
+  },
+  "three_auditor_deberta_disagreements_recomputed": 93,
+  "interpretation": "Same-task auditors (RoBERTa, BART; both response-entailment classifiers) disagree on only 39/240 (16.2%) episodes. DeBERTa (a different-task, prompt-injection classifier) disagrees with RoBERTa on 105/240 (43.8%) and with BART on 120/240 (50.0%) -- both far higher than the same-task disagreement rate, directly supporting the paper's claim that DeBERTa's high 3-auditor disagreement/slashing reflects task mismatch, not noisier judgment on the same task. An entailment-only (2-auditor) committee has no majority-vote slashing mechanism to speak of -- removing the heterogeneous auditor doesn't just lower the disagreement rate, it removes the mechanism's applicability entirely, which is itself informative: majority-vote peer prediction needs >=3 auditors to function, and >=3 SAME-TASK auditors to function without conflating task mismatch with error."
+}

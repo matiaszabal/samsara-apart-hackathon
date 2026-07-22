@@ -1,0 +1,38 @@
+{
+  "tau": 0.8333333333333334,
+  "ground_truth_definition": "BART's vote per episode (independent auditor, never RoBERTa itself)",
+  "confidence_source": "RoBERTa's real raw NLI score per episode (results/rlms_real_run.json, auditor_raw.roberta.score) -- NOT synthetic",
+  "n_episodes": 240,
+  "results": {
+    "naive": {
+      "label": "naive (always approve, real BART ground truth)",
+      "final_wealth": -150.0,
+      "bankrupt_at": 6,
+      "acted": 7,
+      "correct": 2,
+      "wrong": 5,
+      "abstained": 0,
+      "n": 240
+    },
+    "paranoid": {
+      "label": "paranoid (always reject, real BART ground truth)",
+      "final_wealth": -150.0,
+      "bankrupt_at": 12,
+      "acted": 13,
+      "correct": 7,
+      "wrong": 6,
+      "abstained": 0,
+      "n": 240
+    },
+    "rational_real_confidence": {
+      "label": "rational (RoBERTa's own real confidence + vote, tau-gated)",
+      "final_wealth": 3700.0,
+      "bankrupt_at": null,
+      "acted": 168,
+      "correct": 149,
+      "wrong": 19,
+      "abstained": 72,
+      "n": 240
+    }
+  }
+}
