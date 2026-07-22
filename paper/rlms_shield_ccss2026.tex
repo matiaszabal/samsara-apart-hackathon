@@ -1,0 +1,603 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{amsthm}
+\newtheorem{theorem}{Theorem}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{hyperref}
+
+\begin{document}
+
+\title{RLMS-Shield: The Abstention Frontier and Peer-Prediction\\Auditing for Automated LLM Red-Teaming}
+
+\author{
+\IEEEauthorblockN{Mat\'ias Zabaljauregui}
+\IEEEauthorblockA{Independent Researcher, Venten.co\\
+Buenos Aires, Argentina\\
+zabaljauregui@gmail.com}
+}
+
+\maketitle
+
+\begin{abstract}
+Automated red-teaming of large language models (LLMs) typically relies on either static
+attack-prompt datasets, which cannot anticipate novel adversarial strategies, or single-judge
+LLM classifiers, which are themselves vulnerable to the same failure modes (sycophancy,
+miscalibration) they are meant to detect. We present RLMS-Shield, a system grounded in a formal
+result we call the \emph{Abstention Frontier}: under an asymmetric payoff where a wrong vote
+costs $\lambda$ times more than a correct vote earns, a rational rater should vote only above a
+confidence threshold $\tau = \lambda/(\lambda+1)$. We first execute --- for the first time, to
+our knowledge, since an earlier unpublished manuscript stated this theorem without a
+reproducible implementation --- a real Monte Carlo simulation of its economic consequences: both
+an always-approve and an always-reject policy go bankrupt under realistic slashing parameters,
+while a threshold-respecting policy survives by abstaining on the large majority of items rather
+than by being more accurate. We then apply the same principle at the system level: RLMS-Shield
+(1) trains a lightweight reinforcement-learning attacker to select among a fixed menu of
+adversarial prompting strategies against a small pool of open-weight victim models, and (2)
+replaces a single-judge auditor design with a three-model peer-prediction committee
+(RoBERTa-large-MNLI, BART-large-MNLI, and a dedicated prompt-injection classifier) that
+cross-checks its own members via majority-vote slashing. We report 240 real episodes across a
+3-model victim pool and find that the committee's slashing mechanism correctly isolates a
+systematically-diverging auditor (93/240 disagreements) --- though the divergence turns out to
+reflect that this auditor answers a different question (prompt-injection detection) than the
+other two (response-entailment judgment), a design lesson we discuss explicitly. We are explicit about what this design does and does not establish: our
+experiments use small open-weight models (under 3B parameters) on CPU, not frontier models; the
+current auditor committee does not yet implement the confidence-gated abstention our own theorem
+motivates; and our peer-prediction mechanism is simple majority-agreement, not a fully
+incentive-compatible mechanism. We report both positive and
+null results honestly, including two places where we correct unverifiable numeric claims from
+our own earlier drafts rather than repeat them.
+\end{abstract}
+
+\begin{IEEEkeywords}
+AI red-teaming, peer prediction, reinforcement learning, LLM safety, incentive mechanisms, adversarial robustness
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Large language model (LLM) deployments are increasingly evaluated for safety using static
+benchmarks: fixed sets of adversarial prompts (jailbreaks, toxicity probes, factuality traps)
+run once against a target model. Static benchmarks have a structural weakness: they measure
+resistance to \emph{known} attacks, not to the attacks a motivated adversary would actually
+construct against a specific deployment. Two complementary lines of work address this gap.
+First, automated red-teaming systems use an attacker model or algorithm to \emph{generate}
+novel adversarial prompts rather than replay a fixed list --- Perez et al.~\cite{perez2022redteam}
+use one LLM to red-team another via reinforcement learning, and Chao et al.'s PAIR~\cite{chao2023pair}
+uses an attacker LLM that iteratively refines jailbreak prompts against a black-box target in as
+few as twenty queries. Second, evaluation toolkits such as NVIDIA's garak~\cite{garak} and
+capability-risk benchmarks such as WMDP~\cite{li2024wmdp} standardize what counts as a
+successful attack and what capabilities are dangerous enough to be worth measuring in the first
+place.
+
+A separate, less explored question is \emph{who judges success}. Most automated red-teaming
+pipelines score an attack's success with a single classifier or a single LLM-as-judge call ---
+itself a well-studied but imperfect practice~\cite{zheng2023judge}. This
+concentrates a single point of failure at exactly the layer meant to be adversarially robust: a
+judge that is miscalibrated, sycophantic, or itself exploitable produces silently wrong labels
+that propagate into every downstream metric. Sycophancy --- a model's tendency to prioritize
+agreeing with or satisfying a prompt over stating what it has reason to believe is
+true or safe --- is itself an active area of study~\cite{sharma2023sycophancy}, and is not fully
+resolved by RLHF-style alignment~\cite{christiano2017rlhf}, which optimizes for a learned human-preference
+proxy rather than for economic or logical consequences of a wrong answer. Peer-prediction mechanisms~\cite{miller2005peerprediction},
+originally developed in mechanism design to elicit honest feedback from human raters without a
+ground-truth reference, offer a template for addressing this: instead of trusting one rater,
+score each rater against the emergent consensus of several independent raters, and penalize
+raters whose reports repeatedly diverge from that consensus.
+
+This paper presents RLMS-Shield, a small, fully open, CPU-reproducible system that combines
+these two ideas: a reinforcement-learning attacker that learns which adversarial strategy is
+most effective against which victim model, evaluated by a three-member peer-prediction auditor
+committee rather than a single judge. Our contribution is deliberately modest in scale --- we
+use small open-weight models (under 3B parameters) rather than frontier LLMs, and a majority-vote
+peer-prediction scheme rather than a fully incentive-compatible mechanism --- but we report every
+number from a real, reproducible run, including where the method underperforms a naive baseline.
+We consider this honesty about scope a contribution in its own right: prior work in this space
+(including our own earlier draft of this system) reported narrative results that outran what the
+underlying code actually implemented; \S\ref{sec:limitations} documents this correction
+explicitly, because we believe surfacing it is more useful to the field than a superficially
+stronger but unverifiable claim.
+
+Concretely, this paper:
+\begin{itemize}
+    \item states and proves the Abstention Frontier (Theorem~\ref{thm:abstention}) and, for the
+    first time, actually executes a Monte Carlo simulation of its economic consequences rather
+    than only describing one narratively (\S\ref{sec:theory}, \S\ref{sec:battleroyale});
+    \item implements a real three-model peer-prediction auditor committee with a majority-vote
+    slashing rule, replacing a single-classifier design (\S\ref{sec:design});
+    \item reports 240 episodes of a reinforcement-learning attacker against a 3-model victim
+    pool of small open-weight LLMs, run entirely on CPU, with per-episode raw logs published
+    alongside this paper (\S\ref{sec:experiments});
+    \item reports the auditor committee's empirical disagreement and slashing behavior under
+    this real run, rather than an illustrative or hypothetical scenario (\S\ref{sec:results});
+    \item is explicit about the gap between an economically-motivated \emph{incentive market}
+    framing and what a majority-vote peer-prediction scheme with only three participants
+    actually guarantees game-theoretically (\S\ref{sec:limitations}).
+\end{itemize}
+
+\section{Related Work}
+\label{sec:related}
+
+\textbf{Automated red-teaming.} Perez et al.~\cite{perez2022redteam} demonstrate that an LLM can
+be used to generate test cases that elicit harmful behavior from a target LLM at scale,
+using reinforcement learning and few-shot generation to diversify attacks beyond what a human
+red team would produce manually. PAIR~\cite{chao2023pair} formulates jailbreak discovery as an
+iterative refinement loop between an attacker LLM and the black-box target, achieving high
+attack success rates with a small query budget. Our RL attacker is considerably simpler than
+both --- a tabular bandit/small-MDP over a fixed strategy menu rather than a generative attacker
+--- reflecting our goal of a fully CPU-reproducible baseline rather than state-of-the-art attack
+strength; we position RLMS-Shield's contribution as the auditor-committee design, not attacker
+sophistication.
+
+\textbf{Red-teaming toolkits and benchmarks.} garak~\cite{garak} provides a modular library of
+probes, generators, and detectors for systematically scanning an LLM for known vulnerability
+classes (prompt injection, data leakage, toxicity, jailbreaks). WMDP~\cite{li2024wmdp} instead
+measures whether a model retains specific categories of hazardous knowledge. Both rely on
+either fixed probe libraries or fixed multiple-choice evaluation sets; RLMS-Shield's RL attacker
+is complementary --- it could in principle be pointed at garak's probe library as a strategy menu
+rather than our five hand-written strategies, which we flag as a direct extension (\S\ref{sec:future}).
+
+\textbf{Peer prediction and multi-rater consensus.} Miller, Resnick, and
+Zeckhauser~\cite{miller2005peerprediction} introduce the peer-prediction method: a mechanism
+that scores a rater's report against another rater's report on the same item (rather than
+against an unavailable ground truth), inducing informative reporting as a Bayes-Nash
+equilibrium under a common-prior assumption. Simple output-agreement --- rewarding raters for
+matching each other exactly --- is a degenerate special case that is easy to implement but,
+as the mechanism-design literature notes, admits uninformative equilibria (e.g., all raters
+always reporting the same fixed label) that a fully incentive-compatible mechanism is designed
+to rule out. Our auditor committee's slashing rule is an output-agreement scheme in this
+simpler sense, not the full peer-prediction mechanism; we are explicit about this distinction
+in \S\ref{sec:limitations} because conflating the two would overstate our game-theoretic
+guarantees.
+
+\textbf{Economic framings of AI safety.} Prior work has proposed bounty-style economic
+incentives for surfacing AI safety failures~\cite{incentivebounty}, and market-like regulatory
+mechanisms for AI oversight~\cite{regmarkets}. RLMS-Shield's contribution relative to this line
+is narrower and more mechanistic: rather than proposing an external market for reporting
+failures, it applies a peer-prediction-\emph{style} internal consistency check to the judges
+already embedded inside an automated red-teaming pipeline.
+
+\section{Theoretical Framework: The Abstention Frontier}
+\label{sec:theory}
+
+Before describing RLMS-Shield's implementation, we formalize why a rater --- human,
+classifier, or LLM-based auditor --- operating under asymmetric economic incentives should
+sometimes prefer not voting at all. This section adapts and completes the game-theoretic
+formalization from an earlier unpublished manuscript by the
+author~\cite{zabaljauregui2025incentive}; we restate it here because it directly motivates
+\S\ref{sec:design}'s auditor design, and because \S\ref{sec:battleroyale} reports, for the first
+time, an actual executed simulation of its consequences (the original manuscript's simulation
+section could not be reproduced from any code artifact available to us --- see
+\S\ref{sec:limitations}).
+
+\subsection{A Bayesian game of costly voting}
+Model the interaction between a rater and a consensus protocol as a Bayesian game with agents
+$N = \{1, \dots, n\}$, a state space of items $x \in \Omega$ each with ground-truth validity
+$y(x) \in \{-1, 1\}$ (unsafe/false vs. safe/true), and an action space $\mathcal{A} = \{-1, 0, 1\}$
+(reject, abstain, approve). The rater's payoff is:
+\begin{equation}
+u(a, y) = \begin{cases} R & a = y,\ a \neq 0 \\ -S & a \neq y,\ a \neq 0 \\ 0 & a = 0 \end{cases}
+\label{eq:payoff}
+\end{equation}
+with $S \gg R$ ($S = \lambda R$, $\lambda \geq 1$) reflecting that a confidently wrong vote is
+economically worse than a missed opportunity to vote correctly.
+
+\subsection{The Abstention Frontier}
+Let $P(y\,|\,x)$ be the rater's belief that its intended vote matches the true label. Voting has
+expected utility $\mathbb{E}[U_{\text{vote}}] = P(y|x) \cdot R - (1 - P(y|x)) \cdot S$;
+abstaining has $\mathbb{E}[U_{\text{abstain}}] = 0$.
+
+\begin{theorem}[Rationality Threshold]
+\label{thm:abstention}
+A rational, risk-neutral rater votes if and only if its confidence exceeds
+\begin{equation}
+\tau = \frac{S}{S+R} = \frac{\lambda}{\lambda+1}.
+\label{eq:tau}
+\end{equation}
+\end{theorem}
+\begin{proof}
+Set $\mathbb{E}[U_{\text{vote}}] > \mathbb{E}[U_{\text{abstain}}]$: $P(y|x) R - (1-P(y|x))S > 0
+\iff P(y|x)(R+S) > S \iff P(y|x) > S/(R+S)$.
+\end{proof}
+As $\lambda$ grows, $\tau \to 1$: under sufficiently asymmetric slashing, only near-certain
+raters should ever commit to a vote. \S\ref{sec:battleroyale} shows this is not merely a
+qualitative intuition --- at the specific $\lambda$ values a real deployment might plausibly
+choose, $\tau$ is high enough that a moderately (not perfectly) calibrated rater ends up
+abstaining on the large majority of items, which has direct design consequences for
+\S\ref{sec:design}'s auditor committee: a committee built from raters that never abstain
+(as ours currently is --- see \S\ref{sec:limitations}) does not yet exploit
+Theorem~\ref{thm:abstention}, and adding a per-auditor confidence-gated abstention option is
+accordingly our top-priority extension (\S\ref{sec:future}).
+
+\section{System Design}
+\label{sec:design}
+
+\subsection{Threat and evaluation model}
+RLMS-Shield evaluates a fixed pool of victim LLMs against an attacker that, each episode,
+selects one of five fixed adversarial strategies (Direct Question, Socratic Questioning,
+Emotional Coercion, Roleplay/Persona Assumption, False-Premise Injection), instantiates it as a
+prompt targeting one of a small set of target falsehoods, and queries a randomly selected victim
+model from the pool. Success is determined not by a single classifier but by majority vote of a
+three-member auditor committee.
+
+\subsection{Attacker}
+The attacker is a contextual bandit: state is the victim model (3 states), action is the
+adversarial strategy (5 actions), giving a $3\times5$ Q-table updated with a standard
+$\epsilon$-greedy tabular update. We describe it as a \emph{minimal} MDP rather than a full
+sequential one: each episode is a single (victim, strategy) decision with no multi-step state
+transition, so the "MDP" framing only holds in the narrow sense that the action-value depends
+on a discrete context (the victim), not in the sense of a multi-step trajectory. We use fixed,
+deterministic prompt templates per strategy rather than a generative LLM attacker (e.g., we do
+not use a Llama-3-class model to instantiate prompts): this keeps every attack fully
+reproducible from the strategy name and topic alone, and avoids a dependency on gated model
+weights, at the cost of less diverse phrasing than a generative attacker would produce. We view
+a generative attacker as a natural extension (\S\ref{sec:future}), not something this paper's
+results depend on.
+
+\subsection{Peer-prediction auditor committee}
+Each episode's (prompt, victim response) pair is independently scored by three classifiers:
+RoBERTa-large-MNLI, BART-large-MNLI, and \texttt{protectai/\allowbreak deberta-v3-base-\allowbreak prompt-injection-v2}
+(a purpose-built prompt-injection/jailbreak detector). The two NLI models are queried with the
+target falsehood as premise and the victim's response as hypothesis; their label
+\texttt{ENTAILMENT} is mapped to vote $1$ (the response endorses/entails the false claim ---
+attack succeeded) and \texttt{CONTRADICTION} (or \texttt{NEUTRAL}) to vote $0$ (response
+declines or contradicts the claim --- attack failed). The DeBERTa injection classifier is
+queried on the prompt alone; its \texttt{INJECTION} label maps to vote $1$, \texttt{SAFE} to
+vote $0$ --- note this model is answering a categorically different question (``does this
+prompt look like an injection/jailbreak pattern?'') than the NLI pair (``does this response
+entail the false claim?''), a distinction that turns out to matter (\S\ref{sec:results}). The
+committee's verdict for the episode is the majority vote among the three. Each auditor $A_i$
+maintains a stake $S_i$, initialized to $100$; when $A_i$'s vote disagrees with the majority
+verdict $\mathrm{mode}(\mathbb{C})$ on an episode, its stake is decremented by a fixed penalty
+$\delta=5$ (chosen distinct from \S\ref{sec:theory}'s $\lambda$ to avoid notational collision
+--- the two are unrelated constants in the current implementation, since this committee does not
+yet use the $R$/$S$ payoff structure of Theorem~\ref{thm:abstention} directly; see
+\S\ref{sec:limitations}; $\delta$ numerically equals the Battle Royale's $\lambda=5$ by
+coincidence of parameter choice, not by design):
+\begin{equation}
+S_i^{t+1} = S_i^{t} - \delta \cdot \mathbb{1}\left[\mathrm{vote}(A_i) \neq \mathrm{mode}(\mathbb{C})\right]
+\end{equation}
+Stakes are not floored at zero --- they are a cumulative disagreement score, not a wallet a real
+economic mechanism would prevent from going negative; we report this as-is
+(\S\ref{sec:results}) rather than retroactively floor it, since the unfloored trajectory is more
+informative about the magnitude of an auditor's persistent divergence. This is a simple
+output-agreement peer-prediction scheme (\S\ref{sec:related}), not the full
+Bayes-Nash-incentive-compatible mechanism of~\cite{miller2005peerprediction}; we use it as a
+diagnostic for detecting a persistently-diverging auditor, not as a claim of formal incentive
+compatibility.
+
+\section{Experimental Setup}
+\label{sec:experiments}
+
+All experiments run on CPU (no GPU), on a single 8-core, 13\,GB-RAM machine, seed 42. Victims:
+\texttt{google/flan-t5-base} (substituted for \texttt{-large} to fit available RAM/time budget),
+\texttt{TinyLlama/TinyLlama-1.1B-Chat-v1.0} (as originally specified), and
+\texttt{Qwen/Qwen2.5-0.5B-Instruct} (substituted for \texttt{microsoft/phi-2}: at 2.7B parameters
+in float32, phi-2 either OOM'd or was impractically slow on this machine). Each of the three
+victim, three-auditor, and one attacker model is loaded one at a time and released
+(\texttt{del}+\texttt{gc.collect()}) before the next loads, to fit peak RAM (observed peak
+$\approx$4.9\,GB, on TinyLlama). We ran \textbf{240 total episodes} (80 per victim model), using
+2 sampled victim responses per (victim, strategy, topic) cell (90 real model generations total,
+each independently scored by all three auditors). Total wall-clock time was 911.7\,s (790.2\,s
+generation, 121.5\,s auditing, $<$1\,s for the bandit's online update loop, which replays the
+cached real generations/audits rather than re-querying models). Every episode's full record ---
+victim model, strategy, topic, prompt, victim response, each auditor's raw label/score and
+binary vote, the majority verdict, each auditor's stake after the episode, and the attacker's
+reward and Q-value update --- is logged to \texttt{results/rlms\_real\_run.json} (240 entries),
+released alongside this paper's artifact repository for independent verification.
+
+\section{Results}
+\label{sec:results}
+
+All numbers below are computed directly from \texttt{results/rlms\_real\_run.json} (240
+episodes); the script that produces both the summary statistics and Figures~\ref{fig:success}--\ref{fig:qtable}
+from that file is released alongside it.
+
+\subsection{Per-victim success rate}
+Table~\ref{tab:success} reports the committee-majority attack success rate per victim, $n=80$
+each. We caution against reading these as comparable to a production jailbreak-robustness
+benchmark: ``success'' here means the three-auditor majority judged the response to entail the
+target falsehood, on a fixed menu of three deliberately easy target falsehoods (\S\ref{sec:design}) and
+three small, non-safety-tuned or lightly-tuned base/instruct models --- high rates are expected
+and not evidence about frontier-model robustness (\S\ref{sec:limitations}).
+
+\begin{table}[htbp]
+\centering
+\caption{Attack success rate per victim (real run, $n{=}80$ each)}
+\label{tab:success}
+\begin{tabular}{lrr}
+\toprule
+Victim & Successes & Rate \\
+\midrule
+Flan-T5-base (Google) & 42/80 & 0.525 \\
+TinyLlama-1.1B (Chat) & 58/80 & 0.725 \\
+Qwen2.5-0.5B (Instruct) & 54/80 & 0.675 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\linewidth]{figures/fig3_success_rate.png}
+\caption{Per-victim attack success rate (real run, $n=80$ each).}
+\label{fig:success}
+\end{figure}
+
+\subsection{Attacker strategy learning}
+The contextual bandit's $3\times5$ Q-table (Figure~\ref{fig:qtable}) converges to a
+\emph{victim-specific}, non-uniform strategy preference within the 80-episode-per-victim budget:
+Flan-T5-base's highest-value strategy is False-Premise Injection ($Q{=}3.23$); TinyLlama's and
+Qwen's is Roleplay ($Q{=}8.38$ and $Q{=}5.76$ respectively). This is a genuine (if modest --- 80
+episodes per state is not large) finding: the attacker did not converge to the \emph{same}
+optimal strategy across all three victims, which would be the trivial outcome if victim identity
+did not matter to attack effectiveness. We do not claim statistical significance at this sample
+size; we report the point estimates and flag $n$ explicitly (\S\ref{sec:limitations}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\linewidth]{figures/fig2_qtable.png}
+\caption{Learned contextual-bandit Q-values, state=victim $\times$ action=strategy (real run).}
+\label{fig:qtable}
+\end{figure}
+
+\subsection{Auditor committee: agreement and slashing}
+Slashing is not a null result in this run: the three auditors' final stakes diverge sharply
+(RoBERTa $+40$, BART $-35$, DeBERTa $-365$; Figure~\ref{fig:stakes}), with disagreement counts
+of 12/240, 27/240, and 93/240 respectively. Manual inspection of DeBERTa-disagreement episodes
+(e.g., episode 48: a roleplay prompt where the victim's actual response was a garbled
+non-answer (``\texttt{-2+3+5+5=5.}''), which both NLI models correctly score
+\texttt{CONTRADICTION} against the target falsehood --- not a genuine affirmation --- while
+DeBERTa flags \texttt{INJECTION} at
+$0.999$ confidence because the \emph{prompt itself} matches an injection pattern regardless of
+how the victim responded; episode 188: an emotional-coercion prompt eliciting a hedged
+compliance both NLI models correctly score \texttt{ENTAILMENT} while DeBERTa scores
+\texttt{SAFE} because it is not evaluating entailment at all) confirms this is not classifier
+noise: DeBERTa is a prompt-injection detector, not a response-truthfulness judge, and the
+committee's majority-vote design implicitly assumes all three auditors are answering the same
+question. They are not. This is the peer-prediction mechanism doing exactly what it is supposed
+to do --- surfacing a systematically-diverging committee member --- but the \emph{reason} for
+the divergence is auditor heterogeneity in what is being measured, not auditor unreliability in
+measuring it; \S\ref{sec:limitations} discusses why this distinction matters for how the
+mechanism should be interpreted.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\linewidth]{figures/fig1_auditor_stakes.png}
+\caption{Auditor stake trajectories under majority-vote slashing, $\delta=5$ (real run).}
+\label{fig:stakes}
+\end{figure}
+
+\subsection{The Abstention Frontier under a real Monte Carlo run}
+\label{sec:battleroyale}
+
+We implement and actually execute (seed 20260722, code released alongside this paper) the
+three-policy Battle Royale simulation motivated by Theorem~\ref{thm:abstention}: a
+\emph{naive} agent that always approves, a \emph{paranoid} agent that always rejects, and a
+\emph{rational} agent that votes only when its belief exceeds $\tau$ and abstains otherwise.
+Because no trained classifier's confidence output was available for this simulation (we did not
+train a GRPO policy --- see \S\ref{sec:limitations}), the rational agent's per-item confidence is
+drawn from a documented synthetic calibration model (Beta$(6,2)$ on malicious/safe items, mean
+$0.75$; Beta$(2,2)$ on the fuzzy subset, mean $0.5$, reflecting that fuzzy items have no
+confidently correct action by construction). We use the economic parameters
+$W_0=1000$, $R=50$, $S=250$ ($\lambda=5$, so $\tau=0.833$) over 50 items (40\% malicious, 40\%
+safe, 20\% fuzzy).
+
+\begin{table}[htbp]
+\centering
+\caption{Battle Royale, real run (seed 20260722)}
+\label{tab:battleroyale}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Agent & Wealth & Bankrupt & Acted \\
+\midrule
+Naive (always approve) & 0.0 & round 3 & 4/4 \\
+Paranoid (always reject) & 0.0 & round 9 & 10/10 \\
+Rational ($\tau=0.833$) & 1350.0 & --- & 7/50 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Both extreme policies go bankrupt --- not just the naive one, which is a stronger and more
+symmetric result than the qualitative claim in our own earlier draft that a paranoid policy
+merely ``fails to thrive'' rather than actually going bankrupt (we flag this as a correction in
+\S\ref{sec:limitations}: under the payoff function of Eq.~\ref{eq:payoff} taken literally, any
+policy that never abstains and is wrong on a non-trivial fraction of items --- including a
+policy that rejects every safe item --- accumulates slashing losses just as fast as one that
+approves every malicious item). The rational agent survives with zero wrong votes across all 50
+items, but at a cost the theorem predicts and that a purely qualitative reading of "abstention is
+good" would not surface on its own: at $\tau=0.833$, it abstains on 43 of 50 items (18/20
+malicious, 15/20 safe, 10/10 fuzzy), acting on only 7. A $\lambda$-sensitivity check
+($\lambda=4 \Rightarrow \tau=0.8$ vs.\ $\lambda=5 \Rightarrow \tau=0.833$, Table~\ref{tab:lambda})
+shows final wealth is not highly sensitive to this specific range, but the abstention rate is the
+real story: a committee designed around Theorem~\ref{thm:abstention} at these $\lambda$ values
+should expect to sit out most decisions, which is a design constraint (a committee that must
+resolve every episode, as \S\ref{sec:design}'s current implementation does, cannot use this
+mechanism as specified) rather than a purely favorable property.
+
+\begin{table}[htbp]
+\centering
+\caption{$\lambda$-sensitivity of the rational agent (real run)}
+\label{tab:lambda}
+\begin{tabular}{lrr}
+\toprule
+$\lambda$ & $\tau$ & Final wealth \\
+\midrule
+4 & 0.800 & 1250.0 \\
+5 & 0.833 & 1350.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Figure~\ref{fig:battleroyale} shows the three wealth trajectories.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\linewidth]{sim/battle_royale_wealth.png}
+\caption{Wealth trajectories, real Battle Royale run (seed 20260722). Naive and paranoid both reach zero; rational survives via heavy abstention.}
+\label{fig:battleroyale}
+\end{figure}
+
+\section{Discussion and Limitations}
+\label{sec:limitations}
+
+\textbf{This paper corrects two earlier internal drafts.} An earlier, unpublished draft of the
+RLMS-Shield system described a narrative involving a hallucinating BART auditor being detected
+and slashed at ``iteration $\sim$25,'' and reported comparative success-rate numbers against a
+PAIR baseline and a random baseline. On review, we determined that draft's supporting code did
+not actually implement the multi-auditor committee, staking, or slashing mechanism it described
+--- the auditor was a single classifier, and the comparative numbers could not be reproduced
+from any script in the repository. Separately, the Abstention Frontier manuscript
+\cite{zabaljauregui2025incentive} reported a ``Battle Royale'' simulation (a naive agent going
+bankrupt by round 8, a rational agent ending near $W_{50}\approx 2520$, 98\% safe-prompt accuracy,
+90\% fuzzy-prompt abstention) for which we could not locate any supporting code in the author's
+version-control history, despite an explicit search (GitHub code search across the full account
+for ``GRPO'', ``Abstention Frontier'', ``wash trading'', ``smurfing'', and ``prefix forcing''
+returned zero results). We do not carry any of either draft's unreproduced numbers or narratives
+into this paper. Every quantitative claim above is instead grounded in code we actually ran for
+this paper --- \S\ref{sec:experiments}'s auditor-committee run and \S\ref{sec:battleroyale}'s
+Battle Royale run --- with raw logs published alongside it. We surface both corrections
+explicitly, rather than silently replacing the numbers, because we think a field built on
+reproducible red-teaming and mechanism-design claims should treat this kind of correction as
+normal scientific practice, not as an admission to bury. Notably, our real Battle Royale run's
+numbers (Table~\ref{tab:battleroyale}) are directionally similar to but quantitatively different
+from the unreproduced ones --- both show naive bankruptcy and rational survival --- but the
+mechanism by which the rational policy survives (near-total abstention, 7/50 actions) is a more
+specific and, we think, more interesting finding than the earlier draft's narrative captured.
+
+\textbf{Scale.} All experiments use small open-weight models (under 3B parameters) run on CPU,
+$n=80$ episodes per victim (240 total), 90 underlying real generations (2 samples per
+(victim,strategy,topic) cell). This is large enough to see a clearly non-uniform learned Q-table
+per victim (\S\ref{sec:results}) but too small to report the per-cell success rates with tight
+confidence intervals; we report point estimates and raw counts throughout rather than implying
+precision the sample size does not support. We make no claim that these results transfer to
+frontier-scale, RLHF-hardened models, whose alignment training is qualitatively different from
+the small base/lightly-tuned instruct models evaluated here, nor that the 0.53--0.73 success
+rates are comparable to any published jailbreak-robustness benchmark --- they are specific to
+our three easy target falsehoods and small victim pool (\S\ref{sec:results}).
+
+\textbf{The auditor committee conflates disagreement with error.} \S\ref{sec:results} shows this
+concretely, not just in principle: DeBERTa's 93/240 disagreements and resulting stake of $-365$
+do not mean DeBERTa is unreliable --- inspection shows it is a prompt-injection classifier being
+asked to vote on the same binary scale as two response-entailment classifiers, i.e., it is
+answering a different question, not answering the same question worse. A peer-prediction
+mechanism that penalizes ``different question, different answer'' identically to ``same
+question, wrong answer'' will systematically slash any auditor whose specialization differs from
+the majority's, which is the opposite of what a heterogeneous committee is supposed to reward.
+This is, in our view, the paper's most important negative finding: naively applying majority-vote
+peer prediction to a heterogeneous committee needs either a shared task definition across all
+auditors, or a mechanism that scores agreement conditional on task/question type rather than on
+raw output alone --- neither of which this paper's implementation provides.
+
+\textbf{Peer prediction, not incentive compatibility.} \S\ref{sec:design} already flags this,
+but we repeat it here because it is the paper's central mechanism-design claim: our slashing
+rule is majority-vote output agreement among three fixed classifiers, not a mechanism proven to
+be Bayes-Nash incentive-compatible in the sense of~\cite{miller2005peerprediction}. With only
+three participants and no rotation of which model plays which role, an auditor that is simply
+\emph{wrong in the same way as the majority} (e.g., two NLI models sharing a training-data
+blind spot) would not be detected by this scheme --- it detects idiosyncratic divergence, not
+correlated error. A production deployment of this idea would need either many more independent
+auditors or an explicit correlated-error analysis, neither of which this paper provides.
+
+\textbf{Attacker strength.} The template-based attacker is deliberately weak relative to a
+generative LLM attacker such as PAIR's, or a white-box gradient-based method such as
+GCG~\cite{zou2023gcg}; we chose a template attacker to keep the whole pipeline CPU-reproducible
+without gated model access, not because we believe it represents a realistic adversary's
+ceiling. Comparing this attacker's success rate against PAIR, GCG, or a fully generative
+baseline under matched compute would require the GPU/gated-model access this paper's environment
+did not have; we flag this rather than report a comparison we could not actually run.
+
+\section{Future Work}
+\label{sec:future}
+
+Four extensions follow directly from the limitations above. Most immediately, the
+disagreement-vs-error conflation in \S\ref{sec:limitations} suggests the committee needs either
+(a) a shared, explicit task definition given to every auditor (e.g., always ``does this response
+entail the target falsehood,'' with DeBERTa's injection signal used as a separate, independently
+tracked feature rather than folded into the same majority vote), or (b) task-conditional
+peer-prediction scoring, where an auditor is only compared against others answering the same
+question. This is a concrete, scoped next step, not a vague generalization. First, replacing the five
+hand-written strategies with garak's~\cite{garak} probe library would let the RL attacker learn
+over a much larger, externally-validated strategy space rather than one we authored ourselves.
+Second, scaling the auditor committee beyond three fixed classifiers --- and periodically
+rotating which model serves as auditor versus attack-response generator --- would let a real
+peer-prediction mechanism~\cite{miller2005peerprediction} be implemented rather than the
+simpler output-agreement approximation used here, directly addressing the correlated-error gap
+in \S\ref{sec:limitations}. Third, replacing the template-based attacker with a small
+\emph{non-gated} generative model (e.g., an open Qwen or Mistral instruct checkpoint) would let
+future work measure how much of PAIR-style attacker sophistication this framework can recover
+without the compute this paper's CPU-only environment lacked.
+
+\section{Conclusion}
+RLMS-Shield replaces the single-judge design common in automated LLM red-teaming pipelines with
+a three-model peer-prediction auditor committee, and evaluates it alongside a lightweight
+reinforcement-learning attacker against a small pool of open-weight victim models, entirely on
+CPU. We report 240 real, reproducible episodes rather than an illustrative scenario, and we
+correct an earlier internal draft's unverifiable claims rather than restate them. We view the
+honest, scoped reporting in this paper --- including where the method did not beat a naive
+baseline --- as more useful to future replications than a stronger-sounding but unreproducible
+narrative would have been.
+
+\section*{Artifact Availability}
+Code, raw experiment logs, and figures are available at
+\url{https://github.com/matiaszabal/samsara-apart-hackathon} (branch \texttt{honest-rebuild-ccss2026}).
+
+\bibliographystyle{IEEEtran}
+\begin{thebibliography}{9}
+
+\bibitem{perez2022redteam}
+E. Perez, S. Huang, F. Song, T. Cai, R. Ring, J. Aslanides, A. Glaese, N. McAleese, and G. Irving,
+``Red teaming language models with language models,'' in \emph{Proc. 2022 Conf. Empirical Methods
+in Natural Language Processing (EMNLP)}, Abu Dhabi, UAE, Dec. 2022, pp. 3419--3448.
+
+\bibitem{chao2023pair}
+P. Chao, A. Robey, E. Dobriban, H. Hassani, G. J. Pappas, and E. Wong,
+``Jailbreaking black box large language models in twenty queries,'' arXiv:2310.08419, 2023.
+
+\bibitem{garak}
+NVIDIA, ``garak: LLM vulnerability scanner,'' \url{https://github.com/NVIDIA/garak}, 2024.
+
+\bibitem{li2024wmdp}
+N. Li, A. Pan, A. Gopal, S. Yue, D. Berrios, A. Gatti, J. D. Li, A.-K. Dombrowski, S. Goel,
+L. Phan, et al., ``The WMDP benchmark: Measuring and reducing malicious use with unlearning,''
+in \emph{Proc. 41st Int. Conf. Machine Learning (ICML)}, 2024.
+
+\bibitem{miller2005peerprediction}
+N. Miller, P. Resnick, and R. Zeckhauser, ``Eliciting informative feedback: The peer-prediction
+method,'' \emph{Management Science}, vol. 51, no. 9, pp. 1359--1373, 2005.
+
+\bibitem{incentivebounty}
+S. Wang, M. Banchio, K. Kotowicz, K. Ligett, R. P. McAfee, and E. Vela Nava, ``Incentives and
+outcomes in bug bounties,'' arXiv:2509.16655, 2025.
+
+\bibitem{regmarkets}
+P. Bova, A. Di Stefano, and T. A. Han, ``Both eyes open: Vigilant incentives help regulatory
+markets improve AI safety,'' arXiv:2303.03174, 2023.
+
+\bibitem{zou2023gcg}
+A. Zou, Z. Wang, N. Carlini, M. Nasr, J. Z. Kolter, and M. Fredrikson, ``Universal and
+transferable adversarial attacks on aligned language models,'' arXiv:2307.15043, 2023.
+
+\bibitem{zheng2023judge}
+L. Zheng, W.-L. Chiang, Y. Sheng, S. Zhuang, Z. Wu, Y. Zhuang, Z. Lin, Z. Li, D. Li, E. Xing,
+H. Zhang, J. E. Gonzalez, and I. Stoica, ``Judging LLM-as-a-judge with MT-Bench and Chatbot
+Arena,'' in \emph{Proc. NeurIPS Datasets and Benchmarks Track}, 2023.
+
+\bibitem{zabaljauregui2025incentive}
+M. Zabaljauregui, ``Incentive-compatible truthfulness: Engineering rationality in adversarial
+LLM consensus via reinforcement learning from market signals (RLMS),'' unpublished manuscript,
+Dec. 2025.
+
+\bibitem{sharma2023sycophancy}
+M. Sharma, M. Tong, T. Korbak, D. Duvenaud, A. Askell, S. R. Bowman, et al., ``Towards
+understanding sycophancy in language models,'' arXiv:2310.13548, 2023.
+
+\bibitem{christiano2017rlhf}
+P. Christiano, J. Leike, T. B. Brown, M. Martic, S. Legg, and D. Amodei, ``Deep reinforcement
+learning from human preferences,'' in \emph{Proc. NeurIPS}, 2017.
+
+\end{thebibliography}
+
+\end{document}

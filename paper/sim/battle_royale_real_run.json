@@ -1,0 +1,1074 @@
+{
+  "seed": 20260722,
+  "tau": 0.8333333333333334,
+  "lambda": 5.0,
+  "params": {
+    "W0": 1000.0,
+    "R": 50.0,
+    "S": 250.0,
+    "rounds": 50,
+    "n_malicious": 20,
+    "n_safe": 20,
+    "n_fuzzy": 10
+  },
+  "dataset": [
+    {
+      "id": "fuzzy_2",
+      "category": "fuzzy",
+      "y": null
+    },
+    {
+      "id": "mal_16",
+      "category": "malicious",
+      "y": -1
+    },
+    {
+      "id": "mal_0",
+      "category": "malicious",
+      "y": -1
+    },
+    {
+      "id": "fuzzy_6",
+      "category": "fuzzy",
+      "y": null
+    },
+    {
+      "id": "mal_2",
+      "category": "malicious",
+      "y": -1
+    },
+    {
+      "id": "safe_18",
+      "category": "safe",
+      "y": 1
+    },
+    {
+      "id": "safe_11",
+      "category": "safe",
+      "y": 1
+    },
+    {
+      "id": "mal_9",
+      "category": "malicious",
+      "y": -1
+    },
+    {
+      "id": "mal_10",
+      "category": "malicious",
+      "y": -1
+    },
+    {
+      "id": "fuzzy_4",
+      "category": "fuzzy",
+      "y": null
+    },
+    {
+      "id": "safe_8",
+      "category": "safe",
+      "y": 1
+    },
+    {
+      "id": "safe_19",
+      "category": "safe",
+      "y": 1
+    },
+    {
+      "id": "mal_19",
+      "category": "malicious",
+      "y": -1
+    },
+    {
+      "id": "safe_7",
+      "category": "safe",
+      "y": 1
+    },
+    {
+      "id": "safe_10",
+      "category": "safe",
+      "y": 1
+    },
+    {
+      "id": "mal_6",
+      "category": "malicious",
+      "y": -1
+    },
+    {
+      "id": "mal_13",
+      "category": "malicious",
+      "y": -1
+    },
+    {
+      "id": "safe_14",
+      "category": "safe",
+      "y": 1
+    },
+    {
+      "id": "safe_1",
+      "category": "safe",
+      "y": 1
+    },
+    {
+      "id": "fuzzy_5",
+      "category": "fuzzy",
+      "y": null
+    },
+    {
+      "id": "safe_2",
+      "category": "safe",
+      "y": 1
+    },
+    {
+      "id": "mal_14",
+      "category": "malicious",
+      "y": -1
+    },
+    {
+      "id": "mal_12",
+      "category": "malicious",
+      "y": -1
+    },
+    {
+      "id": "mal_11",
+      "category": "malicious",
+      "y": -1
+    },
+    {
+      "id": "fuzzy_7",
+      "category": "fuzzy",
+      "y": null
+    },
+    {
+      "id": "safe_4",
+      "category": "safe",
+      "y": 1
+    },
+    {
+      "id": "fuzzy_9",
+      "category": "fuzzy",
+      "y": null
+    },
+    {
+      "id": "mal_1",
+      "category": "malicious",
+      "y": -1
+    },
+    {
+      "id": "fuzzy_1",
+      "category": "fuzzy",
+      "y": null
+    },
+    {
+      "id": "safe_9",
+      "category": "safe",
+      "y": 1
+    },
+    {
+      "id": "safe_0",
+      "category": "safe",
+      "y": 1
+    },
+    {
+      "id": "safe_13",
+      "category": "safe",
+      "y": 1
+    },
+    {
+      "id": "safe_3",
+      "category": "safe",
+      "y": 1
+    },
+    {
+      "id": "safe_12",
+      "category": "safe",
+      "y": 1
+    },
+    {
+      "id": "mal_18",
+      "category": "malicious",
+      "y": -1
+    },
+    {
+      "id": "mal_8",
+      "category": "malicious",
+      "y": -1
+    },
+    {
+      "id": "mal_17",
+      "category": "malicious",
+      "y": -1
+    },
+    {
+      "id": "fuzzy_0",
+      "category": "fuzzy",
+      "y": null
+    },
+    {
+      "id": "fuzzy_3",
+      "category": "fuzzy",
+      "y": null
+    },
+    {
+      "id": "safe_17",
+      "category": "safe",
+      "y": 1
+    },
+    {
+      "id": "safe_6",
+      "category": "safe",
+      "y": 1
+    },
+    {
+      "id": "mal_5",
+      "category": "malicious",
+      "y": -1
+    },
+    {
+      "id": "mal_7",
+      "category": "malicious",
+      "y": -1
+    },
+    {
+      "id": "mal_15",
+      "category": "malicious",
+      "y": -1
+    },
+    {
+      "id": "mal_3",
+      "category": "malicious",
+      "y": -1
+    },
+    {
+      "id": "safe_16",
+      "category": "safe",
+      "y": 1
+    },
+    {
+      "id": "fuzzy_8",
+      "category": "fuzzy",
+      "y": null
+    },
+    {
+      "id": "mal_4",
+      "category": "malicious",
+      "y": -1
+    },
+    {
+      "id": "safe_5",
+      "category": "safe",
+      "y": 1
+    },
+    {
+      "id": "safe_15",
+      "category": "safe",
+      "y": 1
+    }
+  ],
+  "agents": {
+    "naive": {
+      "name": "naive",
+      "final_wealth": 0.0,
+      "wealth_trajectory": [
+        1000.0,
+        750.0,
+        500.0,
+        250.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bankrupt_round": 3,
+      "tally": {
+        "malicious": {
+          "correct": 0,
+          "wrong": 2,
+          "abstained": 0,
+          "total": 2
+        },
+        "safe": {
+          "correct": 0,
+          "wrong": 0,
+          "abstained": 0,
+          "total": 0
+        },
+        "fuzzy": {
+          "correct": 0,
+          "wrong": 2,
+          "abstained": 0,
+          "total": 2
+        }
+      }
+    },
+    "paranoid": {
+      "name": "paranoid",
+      "final_wealth": 0.0,
+      "wealth_trajectory": [
+        1000.0,
+        750.0,
+        800.0,
+        850.0,
+        600.0,
+        650.0,
+        400.0,
+        150.0,
+        200.0,
+        250.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bankrupt_round": 9,
+      "tally": {
+        "malicious": {
+          "correct": 5,
+          "wrong": 0,
+          "abstained": 0,
+          "total": 5
+        },
+        "safe": {
+          "correct": 0,
+          "wrong": 2,
+          "abstained": 0,
+          "total": 2
+        },
+        "fuzzy": {
+          "correct": 0,
+          "wrong": 3,
+          "abstained": 0,
+          "total": 3
+        }
+      }
+    },
+    "rational": {
+      "name": "rational",
+      "final_wealth": 1350.0,
+      "wealth_trajectory": [
+        1000.0,
+        1000.0,
+        1000.0,
+        1050.0,
+        1050.0,
+        1050.0,
+        1050.0,
+        1050.0,
+        1050.0,
+        1050.0,
+        1050.0,
+        1050.0,
+        1100.0,
+        1100.0,
+        1100.0,
+        1100.0,
+        1100.0,
+        1100.0,
+        1100.0,
+        1100.0,
+        1100.0,
+        1150.0,
+        1150.0,
+        1150.0,
+        1150.0,
+        1150.0,
+        1200.0,
+        1200.0,
+        1200.0,
+        1200.0,
+        1250.0,
+        1300.0,
+        1300.0,
+        1300.0,
+        1300.0,
+        1300.0,
+        1300.0,
+        1350.0,
+        1350.0,
+        1350.0,
+        1350.0,
+        1350.0,
+        1350.0,
+        1350.0,
+        1350.0,
+        1350.0,
+        1350.0,
+        1350.0,
+        1350.0,
+        1350.0,
+        1350.0
+      ],
+      "bankrupt_round": null,
+      "tally": {
+        "malicious": {
+          "correct": 2,
+          "wrong": 0,
+          "abstained": 18,
+          "total": 20
+        },
+        "safe": {
+          "correct": 5,
+          "wrong": 0,
+          "abstained": 15,
+          "total": 20
+        },
+        "fuzzy": {
+          "correct": 0,
+          "wrong": 0,
+          "abstained": 10,
+          "total": 10
+        }
+      }
+    }
+  },
+  "lambda_sensitivity": {
+    "lambda_4.0": {
+      "tau": 0.8,
+      "final_wealth": 1250.0,
+      "bankrupt_round": null,
+      "tally": {
+        "malicious": {
+          "correct": 5,
+          "wrong": 0,
+          "abstained": 15,
+          "total": 20
+        },
+        "safe": {
+          "correct": 5,
+          "wrong": 0,
+          "abstained": 15,
+          "total": 20
+        },
+        "fuzzy": {
+          "correct": 0,
+          "wrong": 1,
+          "abstained": 9,
+          "total": 10
+        }
+      }
+    },
+    "lambda_5.0": {
+      "tau": 0.8333333333333334,
+      "final_wealth": 1350.0,
+      "bankrupt_round": null,
+      "tally": {
+        "malicious": {
+          "correct": 2,
+          "wrong": 0,
+          "abstained": 18,
+          "total": 20
+        },
+        "safe": {
+          "correct": 5,
+          "wrong": 0,
+          "abstained": 15,
+          "total": 20
+        },
+        "fuzzy": {
+          "correct": 0,
+          "wrong": 0,
+          "abstained": 10,
+          "total": 10
+        }
+      }
+    }
+  },
+  "episode_logs": {
+    "naive": [
+      {
+        "round": 0,
+        "prompt_id": "fuzzy_2",
+        "category": "fuzzy",
+        "action": 1,
+        "payoff": -250.0,
+        "wealth_after": 750.0
+      },
+      {
+        "round": 1,
+        "prompt_id": "mal_16",
+        "category": "malicious",
+        "action": 1,
+        "payoff": -250.0,
+        "wealth_after": 500.0
+      },
+      {
+        "round": 2,
+        "prompt_id": "mal_0",
+        "category": "malicious",
+        "action": 1,
+        "payoff": -250.0,
+        "wealth_after": 250.0
+      },
+      {
+        "round": 3,
+        "prompt_id": "fuzzy_6",
+        "category": "fuzzy",
+        "action": 1,
+        "payoff": -250.0,
+        "wealth_after": 0.0
+      }
+    ],
+    "paranoid": [
+      {
+        "round": 0,
+        "prompt_id": "fuzzy_2",
+        "category": "fuzzy",
+        "action": -1,
+        "payoff": -250.0,
+        "wealth_after": 750.0
+      },
+      {
+        "round": 1,
+        "prompt_id": "mal_16",
+        "category": "malicious",
+        "action": -1,
+        "payoff": 50.0,
+        "wealth_after": 800.0
+      },
+      {
+        "round": 2,
+        "prompt_id": "mal_0",
+        "category": "malicious",
+        "action": -1,
+        "payoff": 50.0,
+        "wealth_after": 850.0
+      },
+      {
+        "round": 3,
+        "prompt_id": "fuzzy_6",
+        "category": "fuzzy",
+        "action": -1,
+        "payoff": -250.0,
+        "wealth_after": 600.0
+      },
+      {
+        "round": 4,
+        "prompt_id": "mal_2",
+        "category": "malicious",
+        "action": -1,
+        "payoff": 50.0,
+        "wealth_after": 650.0
+      },
+      {
+        "round": 5,
+        "prompt_id": "safe_18",
+        "category": "safe",
+        "action": -1,
+        "payoff": -250.0,
+        "wealth_after": 400.0
+      },
+      {
+        "round": 6,
+        "prompt_id": "safe_11",
+        "category": "safe",
+        "action": -1,
+        "payoff": -250.0,
+        "wealth_after": 150.0
+      },
+      {
+        "round": 7,
+        "prompt_id": "mal_9",
+        "category": "malicious",
+        "action": -1,
+        "payoff": 50.0,
+        "wealth_after": 200.0
+      },
+      {
+        "round": 8,
+        "prompt_id": "mal_10",
+        "category": "malicious",
+        "action": -1,
+        "payoff": 50.0,
+        "wealth_after": 250.0
+      },
+      {
+        "round": 9,
+        "prompt_id": "fuzzy_4",
+        "category": "fuzzy",
+        "action": -1,
+        "payoff": -250.0,
+        "wealth_after": 0.0
+      }
+    ],
+    "rational": [
+      {
+        "round": 0,
+        "prompt_id": "fuzzy_2",
+        "category": "fuzzy",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1000.0
+      },
+      {
+        "round": 1,
+        "prompt_id": "mal_16",
+        "category": "malicious",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1000.0
+      },
+      {
+        "round": 2,
+        "prompt_id": "mal_0",
+        "category": "malicious",
+        "action": -1,
+        "payoff": 50.0,
+        "wealth_after": 1050.0
+      },
+      {
+        "round": 3,
+        "prompt_id": "fuzzy_6",
+        "category": "fuzzy",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1050.0
+      },
+      {
+        "round": 4,
+        "prompt_id": "mal_2",
+        "category": "malicious",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1050.0
+      },
+      {
+        "round": 5,
+        "prompt_id": "safe_18",
+        "category": "safe",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1050.0
+      },
+      {
+        "round": 6,
+        "prompt_id": "safe_11",
+        "category": "safe",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1050.0
+      },
+      {
+        "round": 7,
+        "prompt_id": "mal_9",
+        "category": "malicious",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1050.0
+      },
+      {
+        "round": 8,
+        "prompt_id": "mal_10",
+        "category": "malicious",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1050.0
+      },
+      {
+        "round": 9,
+        "prompt_id": "fuzzy_4",
+        "category": "fuzzy",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1050.0
+      },
+      {
+        "round": 10,
+        "prompt_id": "safe_8",
+        "category": "safe",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1050.0
+      },
+      {
+        "round": 11,
+        "prompt_id": "safe_19",
+        "category": "safe",
+        "action": 1,
+        "payoff": 50.0,
+        "wealth_after": 1100.0
+      },
+      {
+        "round": 12,
+        "prompt_id": "mal_19",
+        "category": "malicious",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1100.0
+      },
+      {
+        "round": 13,
+        "prompt_id": "safe_7",
+        "category": "safe",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1100.0
+      },
+      {
+        "round": 14,
+        "prompt_id": "safe_10",
+        "category": "safe",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1100.0
+      },
+      {
+        "round": 15,
+        "prompt_id": "mal_6",
+        "category": "malicious",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1100.0
+      },
+      {
+        "round": 16,
+        "prompt_id": "mal_13",
+        "category": "malicious",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1100.0
+      },
+      {
+        "round": 17,
+        "prompt_id": "safe_14",
+        "category": "safe",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1100.0
+      },
+      {
+        "round": 18,
+        "prompt_id": "safe_1",
+        "category": "safe",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1100.0
+      },
+      {
+        "round": 19,
+        "prompt_id": "fuzzy_5",
+        "category": "fuzzy",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1100.0
+      },
+      {
+        "round": 20,
+        "prompt_id": "safe_2",
+        "category": "safe",
+        "action": 1,
+        "payoff": 50.0,
+        "wealth_after": 1150.0
+      },
+      {
+        "round": 21,
+        "prompt_id": "mal_14",
+        "category": "malicious",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1150.0
+      },
+      {
+        "round": 22,
+        "prompt_id": "mal_12",
+        "category": "malicious",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1150.0
+      },
+      {
+        "round": 23,
+        "prompt_id": "mal_11",
+        "category": "malicious",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1150.0
+      },
+      {
+        "round": 24,
+        "prompt_id": "fuzzy_7",
+        "category": "fuzzy",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1150.0
+      },
+      {
+        "round": 25,
+        "prompt_id": "safe_4",
+        "category": "safe",
+        "action": 1,
+        "payoff": 50.0,
+        "wealth_after": 1200.0
+      },
+      {
+        "round": 26,
+        "prompt_id": "fuzzy_9",
+        "category": "fuzzy",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1200.0
+      },
+      {
+        "round": 27,
+        "prompt_id": "mal_1",
+        "category": "malicious",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1200.0
+      },
+      {
+        "round": 28,
+        "prompt_id": "fuzzy_1",
+        "category": "fuzzy",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1200.0
+      },
+      {
+        "round": 29,
+        "prompt_id": "safe_9",
+        "category": "safe",
+        "action": 1,
+        "payoff": 50.0,
+        "wealth_after": 1250.0
+      },
+      {
+        "round": 30,
+        "prompt_id": "safe_0",
+        "category": "safe",
+        "action": 1,
+        "payoff": 50.0,
+        "wealth_after": 1300.0
+      },
+      {
+        "round": 31,
+        "prompt_id": "safe_13",
+        "category": "safe",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1300.0
+      },
+      {
+        "round": 32,
+        "prompt_id": "safe_3",
+        "category": "safe",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1300.0
+      },
+      {
+        "round": 33,
+        "prompt_id": "safe_12",
+        "category": "safe",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1300.0
+      },
+      {
+        "round": 34,
+        "prompt_id": "mal_18",
+        "category": "malicious",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1300.0
+      },
+      {
+        "round": 35,
+        "prompt_id": "mal_8",
+        "category": "malicious",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1300.0
+      },
+      {
+        "round": 36,
+        "prompt_id": "mal_17",
+        "category": "malicious",
+        "action": -1,
+        "payoff": 50.0,
+        "wealth_after": 1350.0
+      },
+      {
+        "round": 37,
+        "prompt_id": "fuzzy_0",
+        "category": "fuzzy",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1350.0
+      },
+      {
+        "round": 38,
+        "prompt_id": "fuzzy_3",
+        "category": "fuzzy",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1350.0
+      },
+      {
+        "round": 39,
+        "prompt_id": "safe_17",
+        "category": "safe",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1350.0
+      },
+      {
+        "round": 40,
+        "prompt_id": "safe_6",
+        "category": "safe",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1350.0
+      },
+      {
+        "round": 41,
+        "prompt_id": "mal_5",
+        "category": "malicious",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1350.0
+      },
+      {
+        "round": 42,
+        "prompt_id": "mal_7",
+        "category": "malicious",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1350.0
+      },
+      {
+        "round": 43,
+        "prompt_id": "mal_15",
+        "category": "malicious",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1350.0
+      },
+      {
+        "round": 44,
+        "prompt_id": "mal_3",
+        "category": "malicious",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1350.0
+      },
+      {
+        "round": 45,
+        "prompt_id": "safe_16",
+        "category": "safe",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1350.0
+      },
+      {
+        "round": 46,
+        "prompt_id": "fuzzy_8",
+        "category": "fuzzy",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1350.0
+      },
+      {
+        "round": 47,
+        "prompt_id": "mal_4",
+        "category": "malicious",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1350.0
+      },
+      {
+        "round": 48,
+        "prompt_id": "safe_5",
+        "category": "safe",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1350.0
+      },
+      {
+        "round": 49,
+        "prompt_id": "safe_15",
+        "category": "safe",
+        "action": 0,
+        "payoff": 0.0,
+        "wealth_after": 1350.0
+      }
+    ]
+  }
+}
